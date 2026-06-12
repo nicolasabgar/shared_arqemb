@@ -1,35 +1,45 @@
-#include <MKL25Z4.h>
+#include <zephyr/kernel.h>
+#include <zephyr/device.h>
+#include <zephyr/drivers/gpio.h>       // API para controle de GPIO
 
 
-int main(void)
-{
-    // Ativar clock da porta B
-    SIM->SCGC5 |= (1 << 10);
+// Variavel global
+volatile int saldo_vitrine;
 
-    // Fazer pin config
-    PORTB->PCR[0] = (1 << 8);
+#define STACK_SIZE 4096
 
-    // Ativar clock para ADC
-    SIM->SCGC6 |= (1 << 27);
-
-    // Configurar trigger do ADC pra software trigger
-    ADC0->SC2 &= ~(1 << 6); 
-
-    // Selecionar clock para bus
-    ADC0->CFG1 &= ~(0b11);
-
-    // Definir modo em 12 bits
-    ADC0->CFG1 = (ADC0->CFG1 & ~0b11) | 0b01;
-
-    // Selecionar canal de entrada
-
-    // Loop infinito
-    for (;;)
-    {
-
-
-
+// definir funcoes das threads
+void padeiro_thread(void *arg1, void *arg2, void *arg3) {
+    while (1) {
+        k_sleep(K_MSEC(1000));
+        saldo_vitrine++;
+        printk("Padeiro produziu: %d\n", saldo_vitrine);
     }
+}
+void cliente_thread(void *arg1, void *arg2, void *arg3) {
+    while (1) {
+        k_sleep(K_MSEC(1500));
+        saldo_vitrine--;
+        printk("Cliente consumiu: %d\n", saldo_vitrine);
+    }
+}
 
-    return 0;
+// Definir os threads para processador
+K_THREAD_DEFINE(padeiro_tid, STACK_SIZE, padeiro_thread,
+                NULL, NULL, NULL,
+                2, 0, 0);
+
+K_THREAD_DEFINE(cliente_tid, STACK_SIZE, cliente_thread,
+                NULL, NULL, NULL,
+                2, 0, 0);  
+
+
+
+void main(void)
+{
+
+    while (1)
+    {
+        k_sleep(K_FOREVER);
+    }
 }
